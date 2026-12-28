@@ -28,7 +28,7 @@ FEEDS_CONF="feeds.conf.default"
 GOLANG_REPO="https://github.com/sbwml/packages_lang_golang"
 GOLANG_BRANCH="27.x"
 THEME_SET="vantage"
-LAN_ADDR="192.168.1.1"
+LAN_ADDR="192.168.6.1"
 
 
 # 按静态职责加载模块，执行顺序仍由本脚本统一控制。
@@ -37,7 +37,7 @@ source "$SCRIPT_DIR/modules/lib/feed_sync.sh"
 source "$SCRIPT_DIR/modules/repo.sh"
 source "$SCRIPT_DIR/modules/feeds.sh"
 source "$SCRIPT_DIR/modules/custom_feed.sh"
-source "$SCRIPT_DIR/modules/passwall_fixes.sh"
+source "$SCRIPT_DIR/modules/custom_plugins.sh"
 source "$SCRIPT_DIR/modules/verify.sh"
 source "$SCRIPT_DIR/modules/docker.sh"
 source "$SCRIPT_DIR/modules/source_sync.sh"
@@ -89,7 +89,6 @@ stage_pre_install_source_fixes() {
     change_cpuusage
     add_ax6600_led
     set_custom_task
-    apply_passwall_fixes
     update_nss_pbuf_performance
     set_build_signature
     update_nss_diag
@@ -102,7 +101,6 @@ stage_pre_install_source_fixes() {
     fix_netwiz_permissions
     update_oaf_deconfig
     add_quickfile
-    update_lucky
     fix_rust_compile_error
     update_smartdns
     update_mwan3_fw4
@@ -129,6 +127,7 @@ stage_feeds_install() {
 stage_post_install_package_fixes() {
     # 这里处理已安装到 package/feeds/* 的包和最终一致性检查。
     verify_custom_feed_installed_paths
+    install_custom_plugins
     docker_stack_sync_nftables_compat "$BUILD_DIR" "0"
     update_script_priority
     update_geoip

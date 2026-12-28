@@ -5,7 +5,7 @@ remove_unwanted_packages() {
     # 移除由 custom_feed 接管、冲突或含递归 Kconfig 的未用上游包。
     local luci_packages=(
         "luci-app-passwall" "luci-app-ddns-go" "luci-app-rclone" "luci-app-ssr-plus"
-        "luci-app-vssr" "luci-app-daed" "luci-app-dae" "luci-app-alist" "luci-app-homeproxy"
+        "luci-app-vssr" "luci-app-daed" "luci-app-dae" "luci-app-alist"
         "luci-app-haproxy-tcp" "luci-app-openclash" "luci-app-mihomo" "luci-app-appfilter"
         "luci-app-msd_lite" "luci-app-unblockneteasemusic" "luci-app-adguardhome"
         "luci-app-fwknopd"
@@ -54,75 +54,6 @@ remove_unwanted_packages() {
 
     if [ -d "$BUILD_DIR/target/linux/qualcommax/base-files/etc/uci-defaults" ]; then
         find "$BUILD_DIR/target/linux/qualcommax/base-files/etc/uci-defaults/" -type f -name "99*.sh" -exec rm -f {} +
-    fi
-}
-
-update_lucky() {
-    local lucky_repo_url="https://github.com/gdy666/luci-app-lucky.git"
-    local target_custom_feed_dir="$(get_custom_feed_worktree_dir)"
-    local lucky_dir="$target_custom_feed_dir/lucky"
-    local luci_app_lucky_dir="$target_custom_feed_dir/luci-app-lucky"
-
-    if [ ! -d "$lucky_dir" ] || [ ! -d "$luci_app_lucky_dir" ]; then
-        echo "Warning: $lucky_dir 或 $luci_app_lucky_dir 不存在，跳过 lucky 源代码更新。" >&2
-    else
-        local tmp_dir
-        tmp_dir=$(mktemp -d)
-
-        echo "正在从 $lucky_repo_url 稀疏检出 luci-app-lucky 和 lucky..."
-
-        if ! git_retry clone --depth 1 --filter=blob:none --no-checkout "$lucky_repo_url" "$tmp_dir"; then
-            echo "错误：从 $lucky_repo_url 克隆仓库失败" >&2
-            rm -rf "$tmp_dir"
-            return 0
-        fi
-
-        pushd "$tmp_dir" >/dev/null
-        git_retry sparse-checkout init --cone
-        git_retry sparse-checkout set luci-app-lucky lucky || {
-            echo "错误：稀疏检出 luci-app-lucky 或 lucky 失败" >&2
-            popd >/dev/null
-            rm -rf "$tmp_dir"
-            return 0
-        }
-        git_retry checkout --quiet
-
-        \cp -rf "$tmp_dir/luci-app-lucky/." "$luci_app_lucky_dir/"
-        \cp -rf "$tmp_dir/lucky/." "$lucky_dir/"
-
-        popd >/dev/null
-        rm -rf "$tmp_dir"
-        echo "luci-app-lucky 和 lucky 源代码更新完成。"
-    fi
-
-    local lucky_conf="$(get_custom_feed_worktree_dir)/lucky/files/luckyuci"
-    if [ -f "$lucky_conf" ]; then
-        sed -i "s/option enabled '1'/option enabled '0'/g" "$lucky_conf"
-        sed -i "s/option logger '1'/option logger '0'/g" "$lucky_conf"
-    fi
-
-    local version
-    version=$(find "$BASE_PATH/assets" -name "lucky_*.tar.gz" -printf "%f\n" | head -n 1 | sed -n 's/^lucky_\(.*\)_Linux.*$/\1/p')
-    if [ -z "$version" ]; then
-        echo "Warning: 未找到 lucky 补丁文件，跳过更新。" >&2
-        return 0
-    fi
-
-    local makefile_path="$(get_custom_feed_worktree_dir)/lucky/Makefile"
-    if [ ! -f "$makefile_path" ]; then
-        echo "Warning: lucky Makefile not found. Skipping." >&2
-        return 0
-    fi
-
-    echo "正在更新 lucky Makefile..."
-    local patch_line="\\t[ -f \$(TOPDIR)/../wrt_core/assets/lucky_${version}_Linux_\$(LUCKY_ARCH)_wanji.tar.gz ] && install -Dm644 \$(TOPDIR)/../wrt_core/assets/lucky_${version}_Linux_\$(LUCKY_ARCH)_wanji.tar.gz \$(DL_DIR)/\$(PKG_SOURCE)"
-
-    if grep -q "Build/Prepare" "$makefile_path"; then
-        sed -i "/Build\\/Prepare/a\\$patch_line" "$makefile_path"
-        sed -i '/wget/d' "$makefile_path"
-        echo "lucky Makefile 更新完成。"
-    else
-        echo "Warning: lucky Makefile 中未找到 'Build/Prepare'。跳过。" >&2
     fi
 }
 

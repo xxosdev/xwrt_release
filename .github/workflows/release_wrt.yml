@@ -135,6 +135,27 @@ jobs:
           REMOVE_CONFIG_FRAGMENTS: ${{ inputs.remove_fragments }}
         run: ./build.sh ${{ inputs.model }}
 
+      - name: Collect and Package All IPKs
+        run: |
+          mkdir -p ./firmware/packages
+
+          if [ -d "./action_build/bin" ]; then
+            find ./action_build/bin/ -name "*.ipk" -exec cp -f {} ./firmware/packages/ \;
+          fi
+
+          COUNT=$(ls -A ./firmware/packages | wc -l)
+          echo "Total IPKs collected: $COUNT"
+
+          cd ./firmware
+          if [ "$COUNT" -gt 0 ]; then
+            tar -zcvf All_Packages_${{ inputs.model }}_${{ env.BUILD_DATE }}.tar.gz packages
+          else
+            echo "Error: No IPK files found!"
+            touch NO_IPKS_FOUND.txt
+          fi
+
+          rm -rf packages
+
       - name: Get Kernel Version
         run: |
           # 获取内核版本
@@ -144,6 +165,17 @@ jobs:
             exit 1
           fi
           echo "KVER=$KVER" >> "$GITHUB_ENV"
+
+      - name: Rename Firmware Files
+        run: |
+          cd ./firmware
+          for file in *.bin *.img.gz *.itb *.ubi; do
+            if [ -f "$file" ]; then
+              new_name=$(echo "$file" | sed "s/-squashfs/_${{ env.KVER }}_${{ env.BUILD_DATE }}-squashfs/")
+              mv "$file" "$new_name"
+              echo "Renamed: $file -> $new_name"
+            fi
+          done
 
       - name: Cache Status
         run: |
@@ -219,8 +251,9 @@ jobs:
           echo "源码：${{ env.BUILD_SRC }}" >> release_body.txt
           echo "Kernel: ${{ env.KVER }}" >> release_body.txt
           echo "WIFI密码: 12345678" >> release_body.txt
-          echo "LAN地址: 192.168.1.1" >> release_body.txt
+          echo "LAN地址: 192.168.6.1" >> release_body.txt
           echo "KMOD归档: ${KMOD_ARCHIVE}" >> release_body.txt
+          echo "全量IPK归档: All_Packages_${{ inputs.model }}_${BUILD_DATE}.tar.gz" >> release_body.txt
           echo "插件：" >> release_body.txt
           echo "$(grep -oP "luci-app(-[a-zA-Z0-9]{1,}){1,}" ./firmware/*.manifest | awk -F":" '{print $NF}')"  >> release_body.txt
 
