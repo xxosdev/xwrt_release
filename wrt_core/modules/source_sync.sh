@@ -210,6 +210,14 @@ add_quickfile() {
 \telse \\\
 \t\t\$(INSTALL_BIN) \$(PKG_BUILD_DIR)\/quickfile-aarch64_generic \$(1)\/usr\/bin\/quickfile; \\\
 \tfi' "$makefile_path"
+
+        # The Rust toolchain moved from feeds/packages/lang/rust into the
+        # build system (include/rust-package.mk); adapt the upstream Makefile.
+        if [ ! -f "$BUILD_DIR/feeds/packages/lang/rust/rust-package.mk" ] &&
+            [ -f "$BUILD_DIR/include/rust-package.mk" ]; then
+            sed -i 's|$(TOPDIR)/feeds/packages/lang/rust/rust-package.mk|$(TOPDIR)/include/rust-package.mk|g' "$makefile_path"
+            sed -i 's|^PKG_BUILD_DEPENDS:=rust/host$|PKG_BUILD_DEPENDS:=|' "$makefile_path"
+        fi
     fi
 }
 
