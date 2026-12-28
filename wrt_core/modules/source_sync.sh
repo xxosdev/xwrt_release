@@ -217,6 +217,7 @@ add_quickfile() {
             [ -f "$BUILD_DIR/include/rust-package.mk" ]; then
             sed -i 's|$(TOPDIR)/feeds/packages/lang/rust/rust-package.mk|$(TOPDIR)/include/rust-package.mk|g' "$makefile_path"
             sed -i 's|^PKG_BUILD_DEPENDS:=rust/host$|PKG_BUILD_DEPENDS:=|' "$makefile_path"
+            sed -i 's|\$(RUST_ARCH_DEPENDS)|$(RUST_PKG_DEPENDS)|g' "$makefile_path"
             # The new rust-package.mk defaults to --offline and expects a
             # vendor directory; the quickfile tarball has none, so fetch crates.
             # Must be set right after the include: BuildPackage expands
