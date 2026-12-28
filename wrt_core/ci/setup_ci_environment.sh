@@ -24,6 +24,32 @@ curl -fsSL --connect-timeout 10 --max-time 60 --retry 2 \
 
 sed -i -E '/^[[:blank:]]*apt full-upgrade -y /d' "$tmp/init.sh"
 
+# Launchpad PPA can transiently return 503; retry the Go install with a fresh
+# apt update instead of failing the whole job.
+python3 - "$tmp/init.sh" <<'PY'
+import sys
+
+path = sys.argv[1]
+with open(path) as fh:
+    text = fh.read()
+
+old = "\tapt install -y $BPO_FLAG golang-1.27-go\n"
+new = (
+    "\tfor _golang_try in 1 2 3 4 5; do\n"
+    "\t\tapt-get update -y || true\n"
+    "\t\tapt install -y $BPO_FLAG golang-1.27-go && break\n"
+    "\t\tsleep 20\n"
+    "\tdone\n"
+    "\tif ! dpkg -s golang-1.27-go >/dev/null 2>&1; then\n"
+    "\t\tapt install -y $BPO_FLAG golang-1.27-go\n"
+    "\tfi\n"
+)
+if old not in text:
+    raise SystemExit("golang install line not found in init.sh")
+with open(path, "w") as fh:
+    fh.write(text.replace(old, new, 1))
+PY
+
 TMPDIR="$tmp" bash -e "$tmp/init.sh"
 apt-get install -y dos2unix libfuse-dev
 if ! command -v rustup >/dev/null 2>&1; then
