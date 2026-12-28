@@ -219,8 +219,10 @@ add_quickfile() {
             sed -i 's|^PKG_BUILD_DEPENDS:=rust/host$|PKG_BUILD_DEPENDS:=|' "$makefile_path"
             # The new rust-package.mk defaults to --offline and expects a
             # vendor directory; the quickfile tarball has none, so fetch crates.
+            # Must be set right after the include: BuildPackage expands
+            # CARGO_PKG_ARGS when it is evaluated later in this Makefile.
             if ! grep -q '^CARGO_PKG_ARGS:=' "$makefile_path"; then
-                printf '\n# Allow cargo to fetch crates (upstream tarball has no vendor directory).\nCARGO_PKG_ARGS:=--locked\n' >>"$makefile_path"
+                sed -i '/^include \$(TOPDIR)\/include\/rust-package\.mk$/a CARGO_PKG_ARGS:=--locked' "$makefile_path"
             fi
         fi
     fi
