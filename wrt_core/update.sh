@@ -88,7 +88,8 @@ stage_pre_install_source_fixes() {
     remove_something_nss_kmod
     update_ath11k_fw
     change_cpuusage
-    add_ax6600_led
+    # add_ax6600_led  # obsolete: VIKINGYFY source now ships package/viking/luci-app-athena-led
+    update_athena_led_menu
     set_custom_task
     update_nss_pbuf_performance
     set_build_signature

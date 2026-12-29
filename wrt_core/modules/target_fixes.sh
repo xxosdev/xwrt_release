@@ -45,6 +45,34 @@ update_default_hostname() {
     fi
 }
 
+update_athena_led_menu() {
+    local menu_json="$BUILD_DIR/package/viking/luci-app-athena-led/root/usr/share/luci/menu.d/luci-app-athena-led.json"
+    if [ ! -f "$menu_json" ]; then
+        echo "Warning: luci-app-athena-led menu JSON not found: $menu_json" >&2
+        return 0
+    fi
+    python3 - "$menu_json" <<'PY'
+import json
+import sys
+
+path = sys.argv[1]
+with open(path) as fh:
+    data = json.load(fh)
+
+data.pop("admin/control", None)
+if "admin/system/athena_led" not in data:
+    entry = data.pop("admin/control/athena_led", None)
+    if entry is not None:
+        data["admin/system/athena_led"] = entry
+    else:
+        print("Warning: admin/control/athena_led menu entry not found", file=sys.stderr)
+
+with open(path, "w") as fh:
+    json.dump(data, fh, indent="\t", ensure_ascii=False)
+    fh.write("\n")
+PY
+}
+
 remove_something_nss_kmod() {
     local ipq_mk_path="$BUILD_DIR/target/linux/qualcommax/Makefile"
     local target_mks=("$BUILD_DIR/target/linux/qualcommax/ipq60xx/target.mk" "$BUILD_DIR/target/linux/qualcommax/ipq807x/target.mk")
