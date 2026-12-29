@@ -81,7 +81,7 @@ install_custom_feed() {
 
     local base_custom_feed_packages=(
         dns2tcp dns2socks haproxy hysteria \
-        naiveproxy shadowsocks-rust sing-box v2ray-core v2ray-geodata geoview v2ray-plugin \
+        naiveproxy shadowsocks-rust v2ray-core v2ray-geodata geoview v2ray-plugin \
         tuic-client chinadns-ng ipt2socks trojan-plus simple-obfs shadowsocksr-libev \
         v2dat adguardhome \
         taskd luci-lib-xterm luci-lib-taskd \
@@ -91,7 +91,7 @@ install_custom_feed() {
     )
     local required_feed_dirs=(
         cups tcping v2ray-geodata luci-lib-taskd
-        luci-app-netwiz luci-app-adguardhome luci-app-mosdns geo2txt
+        luci-app-homeproxy sing-box luci-app-adguardhome luci-app-mosdns geo2txt
         oaf open-app-filter luci-app-oaf luci-app-easytier
         luci-app-emmc-health luci-app-airoha-npu
     )
@@ -116,7 +116,7 @@ install_custom_feed() {
         "Openwrt-Passwall/openwrt-passwall-packages|https://github.com/Openwrt-Passwall/openwrt-passwall-packages.git|main|tcping"
         "kenzok8/small-package|https://github.com/kenzok8/small-package.git||${base_custom_feed_packages[*]}"
         "destan19/OpenAppFilter|https://github.com/destan19/OpenAppFilter.git|master|oaf open-app-filter luci-app-oaf"
-        "huchd0/luci-app-netwiz|https://github.com/huchd0/luci-app-netwiz.git|master|luci-app-netwiz"
+        "VIKINGYFY/packages|https://github.com/VIKINGYFY/packages.git|main|luci-app-homeproxy sing-box"
         "sbwml/luci-app-mosdns|https://github.com/sbwml/luci-app-mosdns.git|v5|mosdns luci-app-mosdns geo2txt"
     )
 

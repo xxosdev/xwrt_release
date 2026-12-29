@@ -38,6 +38,13 @@ update_default_lan_addr() {
     fi
 }
 
+update_default_hostname() {
+    local CFG_PATH="$BUILD_DIR/package/base-files/files/bin/config_generate"
+    if [ -f "$CFG_PATH" ]; then
+        sed -i "s/hostname='OWRT'/hostname='XXWRT'/g" "$CFG_PATH"
+    fi
+}
+
 remove_something_nss_kmod() {
     local ipq_mk_path="$BUILD_DIR/target/linux/qualcommax/Makefile"
     local target_mks=("$BUILD_DIR/target/linux/qualcommax/ipq60xx/target.mk" "$BUILD_DIR/target/linux/qualcommax/ipq807x/target.mk")

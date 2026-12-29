@@ -84,6 +84,7 @@ stage_pre_install_source_fixes() {
     fix_mk_def_depends
 
     update_default_lan_addr
+    update_default_hostname
     remove_something_nss_kmod
     update_ath11k_fw
     change_cpuusage
@@ -97,8 +98,6 @@ stage_pre_install_source_fixes() {
     update_dnsmasq_conf
     add_backup_info_to_sysupgrade
     update_mosdns_deconfig
-    disable_netwiz_proxy_wakeup
-    fix_netwiz_permissions
     update_oaf_deconfig
     add_quickfile
     fix_rust_compile_error

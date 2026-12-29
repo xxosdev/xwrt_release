@@ -5,7 +5,7 @@ remove_unwanted_packages() {
     # 移除由 custom_feed 接管、冲突或含递归 Kconfig 的未用上游包。
     local luci_packages=(
         "luci-app-passwall" "luci-app-ddns-go" "luci-app-rclone" "luci-app-ssr-plus"
-        "luci-app-vssr" "luci-app-daed" "luci-app-dae" "luci-app-alist"
+        "luci-app-vssr" "luci-app-daed" "luci-app-dae" "luci-app-alist" "luci-app-homeproxy"
         "luci-app-haproxy-tcp" "luci-app-openclash" "luci-app-mihomo" "luci-app-appfilter"
         "luci-app-msd_lite" "luci-app-unblockneteasemusic" "luci-app-adguardhome"
         "luci-app-fwknopd"
@@ -72,50 +72,6 @@ update_mosdns_deconfig() {
         sed -i 's/8000/300/g' "$mosdns_conf"
         sed -i 's/5335/5336/g' "$mosdns_conf"
     fi
-}
-
-disable_netwiz_proxy_wakeup() {
-    local package_dir="$(get_custom_feed_worktree_dir)/luci-app-netwiz"
-    local patch_file="$BASE_PATH/patches/netwiz-no-proxy-wakeup.patch"
-    local rpcd="$package_dir/root/usr/libexec/rpcd"
-    local patch_args=(--fuzz=0 -l --no-backup-if-mismatch -d "$package_dir" -p1)
-
-    if [[ ! -f "$rpcd/netwiz" || ! -f "$rpcd/netwiz_dev" || ! -s "$patch_file" ]]; then
-        echo "错误：缺少 NetWiz RPC 脚本或代理唤醒补丁：$rpcd、$patch_file" >&2
-        return 1
-    fi
-
-    # 两个入口必须一起匹配，避免上游漂移时只修改其中一个。
-    if patch "${patch_args[@]}" --reverse --force --dry-run <"$patch_file" >/dev/null 2>&1; then
-        return 0
-    fi
-    if ! patch "${patch_args[@]}" --forward --batch --dry-run <"$patch_file" ||
-        ! patch "${patch_args[@]}" --forward --batch <"$patch_file"; then
-        echo "错误：无法移除 NetWiz 代理自动唤醒，请检查上游 netwiz 和 netwiz_dev。" >&2
-        return 1
-    fi
-}
-
-fix_netwiz_permissions() {
-    local package_dir="$(get_custom_feed_worktree_dir)/luci-app-netwiz"
-    local relative_path
-    local executable_files=(
-        root/usr/libexec/rpcd/netwiz root/usr/libexec/rpcd/netwiz_dev
-        root/usr/libexec/netwiz-autodetect.sh root/usr/libexec/netwiz-monitor-loop.sh
-        root/etc/init.d/netwiz-monitor root/etc/init.d/netwiz-recovery
-        root/etc/init.d/netwiz-watchdog root/etc/hotplug.d/dhcp/99-netwiz-guard
-    )
-
-    for relative_path in "${executable_files[@]}"; do
-        if [ ! -f "$package_dir/$relative_path" ]; then
-            echo "错误：luci-app-netwiz 执行文件不存在：$package_dir/$relative_path" >&2
-            return 1
-        fi
-        if ! chmod 755 "$package_dir/$relative_path"; then
-            echo "错误：无法设置 luci-app-netwiz 执行权限：$package_dir/$relative_path" >&2
-            return 1
-        fi
-    done
 }
 
 update_oaf_deconfig() {
